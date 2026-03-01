@@ -17,27 +17,15 @@
             font-family: 'Segoe UI', Roboto, sans-serif;
             background-color: var(--bg);
             color: var(--text);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; margin: 0; padding: 20px;
         }
-        h1 { font-size: 3rem; color: var(--accent); text-shadow: 0 0 10px var(--accent); margin-bottom: 10px; }
+        h1 { font-size: 3rem; color: var(--accent); text-shadow: 0 0 10px var(--accent); margin-bottom: 20px; }
         .container { width: 100%; max-width: 400px; }
         
-        /* Botones Estilo Joven */
         .btn {
-            width: 100%;
-            padding: 20px;
-            margin: 10px 0;
-            border: none;
-            border-radius: 15px;
-            font-size: 1.2rem;
-            font-weight: bold;
-            text-transform: uppercase;
-            cursor: pointer;
+            width: 100%; padding: 20px; margin: 10px 0; border: none; border-radius: 15px;
+            font-size: 1.2rem; font-weight: bold; text-transform: uppercase; cursor: pointer;
             transition: transform 0.1s, box-shadow 0.2s;
         }
         .btn:active { transform: scale(0.95); }
@@ -46,16 +34,13 @@
         #btnEsan.recording { background: var(--neon-pink); animation: pulse 1s infinite; }
         #btnEskaera { background: var(--neon-green); color: #000; }
         #btnBanaketa { background: #ff9f43; }
-        #btnEzabatu { background: #555; font-size: 0.9rem; margin-top: 30px; }
+        #btnEzabatu { background: #444; font-size: 0.8rem; margin-top: 40px; opacity: 0.7; }
 
         .display-area {
-            background: rgba(255,255,255,0.1);
-            border-radius: 15px;
-            padding: 20px;
-            margin-top: 20px;
-            width: 100%;
-            min-height: 100px;
-            box-sizing: border-box;
+            background: rgba(255,255,255,0.05);
+            border: 2px dashed rgba(255,255,255,0.1);
+            border-radius: 15px; padding: 20px; margin-top: 20px;
+            width: 100%; min-height: 150px; box-sizing: border-box;
         }
 
         @keyframes pulse {
@@ -64,8 +49,14 @@
             100% { box-shadow: 0 0 0 0 rgba(246, 46, 151, 0); }
         }
         
-        .item-list { list-style: none; padding: 0; text-align: left; }
-        .item-list li { border-bottom: 1px solid #444; padding: 8px 0; font-size: 1.1rem; }
+        .item-list { list-style: none; padding: 0; margin: 0; text-align: left; }
+        .item-list li { 
+            background: rgba(255,255,255,0.1); margin-bottom: 8px; 
+            padding: 12px; border-radius: 8px; font-size: 1.1rem;
+            border-left: 5px solid var(--accent);
+        }
+        .item-list b { color: var(--neon-green); font-size: 1.3rem; margin-right: 10px; }
+        h3 { margin-top: 0; color: var(--accent); border-bottom: 1px solid var(--accent); padding-bottom: 5px; }
     </style>
 </head>
 <body>
@@ -79,105 +70,94 @@
         
         <button id="btnBanaketa" class="btn">🤝 BANAKETA</button>
         
-        <div id="status" style="font-size: 0.8rem; color: var(--accent); margin-top: 5px;"></div>
-
         <div class="display-area" id="mainDisplay">
-            <p style="text-align: center; opacity: 0.6;">Pulsa "Esan" para empezar la ronda...</p>
-        </div>
+            </div>
 
-        <button id="btnEzabatu" class="btn">🗑️ EZABATU</button>
+        <button id="btnEzabatu" class="btn">🗑️ BORRAR TODO</button>
     </div>
 
     <script>
-        let pedidos = {}; // Estructura: { "Mikel": "Caña", "Ane": "Vino" }
-        
-        // Configuración de Reconocimiento de Voz (Web Speech API)
+        let pedidos = {}; // Diccionario: { "mikel": "cerveza" }
+
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         const recognition = new SpeechRecognition();
-        recognition.lang = 'es-ES'; // O 'eu-ES' si el motor lo soporta
+        recognition.lang = 'es-ES'; 
         recognition.continuous = true;
 
         const btnEsan = document.getElementById('btnEsan');
         const mainDisplay = document.getElementById('mainDisplay');
 
-        // LÓGICA BOTÓN A: MANTENER PULSADO
-        btnEsan.addEventListener('mousedown', startListening);
-        btnEsan.addEventListener('touchstart', (e) => { e.preventDefault(); startListening(); });
-        
-        window.addEventListener('mouseup', stopListening);
-        window.addEventListener('touchend', stopListening);
-
-        function startListening() {
-            btnEsan.classList.add('recording');
-            btnEsan.innerText = "🎧 ENTZUTEN...";
-            recognition.start();
-        }
-
-        function stopListening() {
+        // LÓGICA MANTENER PULSADO
+        const start = (e) => { 
+            e.preventDefault(); 
+            btnEsan.classList.add('recording'); 
+            btnEsan.innerText = "🎧 ESCUCHANDO...";
+            recognition.start(); 
+        };
+        const stop = () => { 
             if (btnEsan.classList.contains('recording')) {
                 btnEsan.classList.remove('recording');
                 btnEsan.innerText = "🎙️ ESAN (Mantén)";
                 recognition.stop();
             }
-        }
+        };
+
+        btnEsan.addEventListener('mousedown', start);
+        btnEsan.addEventListener('touchstart', start);
+        window.addEventListener('mouseup', stop);
+        window.addEventListener('touchend', stop);
 
         recognition.onresult = (event) => {
             const texto = event.results[event.results.length - 1][0].transcript.toLowerCase();
-            procesarConIA(texto);
+            procesarVoz(texto);
         };
 
-        // SIMULACIÓN DE PROCESAMIENTO (Aquí conectarías con una API de IA real)
-        function procesarConIA(texto) {
-            document.getElementById('status').innerText = "Procesando: " + texto;
-            
-            // Lógica simple para el prototipo (Reemplazable por llamada a GPT)
-            // Ejemplo: "Mikel quiere una caña"
-            const palabras = texto.split(" ");
-            if (texto.includes("quiere")) {
-                const partes = texto.split("quiere");
+        function procesarVoz(frase) {
+            // Buscamos la estructura "[Nombre] quiere [Bebida]"
+            if (frase.includes("quiere")) {
+                const partes = frase.split("quiere");
                 const nombre = partes[0].trim();
-                const pedido = partes[1].trim();
-                if (nombre && pedido) {
-                    pedidos[nombre] = pedido; // Si ya existe, se sobrescribe (rectificación)
+                const queQuiere = partes[1].trim();
+                if (nombre && queQuiere) {
+                    pedidos[nombre] = queQuiere; // Guarda o sobreescribe automáticamente
                 }
             }
-            mostrarBanaketa(); // Actualizar vista por defecto
         }
 
-        // BOTÓN B: ESKAERA (Resumen acumulado para el camarero)
+        // BOTÓN B: ESKAERA (Para el camarero - Acumulado)
         document.getElementById('btnEskaera').onclick = () => {
             let acumulado = {};
             Object.values(pedidos).forEach(p => {
                 acumulado[p] = (acumulado[p] || 0) + 1;
             });
 
-            let html = "<h3>Para el camarero:</h3><ul class='item-list'>";
+            let html = "<h3>📝 Pedido total:</h3><ul class='item-list'>";
             for (const [item, cant] of Object.entries(acumulado)) {
-                html += `<li><strong>${cant}</strong> x ${item}</li>`;
+                html += `<li><b>${cant}</b> ${item}</li>`;
             }
             html += "</ul>";
+            if (Object.keys(pedidos).length === 0) html = "<p>No hay pedidos aún.</p>";
             mainDisplay.innerHTML = html;
         };
 
-        // BOTÓN C: BANAKETA (Quién quiere qué)
-        function mostrarBanaketa() {
-            let html = "<h3>Reparto (Banaketa):</h3><ul class='item-list'>";
+        // BOTÓN C: BANAKETA (Para repartir - Nombres)
+        document.getElementById('btnBanaketa').onclick = () => {
+            let html = "<h3>🤝 Reparto:</h3><ul class='item-list'>";
             for (const [nombre, item] of Object.entries(pedidos)) {
-                html += `<li><span style="color:var(--accent)">${nombre}:</span> ${item}</li>`;
+                html += `<li><span style="text-transform: capitalize; font-weight: bold;">${nombre}:</span> ${item}</li>`;
             }
             html += "</ul>";
+            if (Object.keys(pedidos).length === 0) html = "<p>No hay nada que repartir.</p>";
             mainDisplay.innerHTML = html;
-        }
-        document.getElementById('btnBanaketa').onclick = mostrarBanaketa;
+        };
 
         // BOTÓN D: EZABATU
         document.getElementById('btnEzabatu').onclick = () => {
-            if(confirm("¿Borrar toda la ronda?")) {
+            if(confirm("¿Seguro que quieres borrar la ronda actual?")) {
                 pedidos = {};
-                mainDisplay.innerHTML = '<p style="text-align: center; opacity: 0.6;">Ronda borrada.</p>';
+                mainDisplay.innerHTML = "";
             }
         };
-
     </script>
 </body>
 </html>
