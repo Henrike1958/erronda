@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="eu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Erronda 🍻</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root {
+            --bg: #1a1a2e;
+            --accent: #00d2ff;
+            --neon-pink: #f62e97;
+            --neon-green: #39ff14;
+            --text: #ffffff;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { font-size: 3rem; color: var(--accent); text-shadow: 0 0 10px var(--accent); margin-bottom: 10px; }
+        .container { width: 100%; max-width: 400px; }
+        
+        /* Botones Estilo Joven */
+        .btn {
+            width: 100%;
+            padding: 20px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+        }
+        .btn:active { transform: scale(0.95); }
+
+        #btnEsan { background: var(--accent); box-shadow: 0 0 15px var(--accent); }
+        #btnEsan.recording { background: var(--neon-pink); animation: pulse 1s infinite; }
+        #btnEskaera { background: var(--neon-green); color: #000; }
+        #btnBanaketa { background: #ff9f43; }
+        #btnEzabatu { background: #555; font-size: 0.9rem; margin-top: 30px; }
+
+        .display-area {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            width: 100%;
+            min-height: 100px;
+            box-sizing: border-box;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(246, 46, 151, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(246, 46, 151, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(246, 46, 151, 0); }
+        }
+        
+        .item-list { list-style: none; padding: 0; text-align: left; }
+        .item-list li { border-bottom: 1px solid #444; padding: 8px 0; font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+
+    <h1>Erronda 🍻</h1>
+    
+    <div class="container">
+        <button id="btnEsan" class="btn">🎙️ ESAN (Mantén)</button>
+        
+        <button id="btnEskaera" class="btn">📝 ESKAERA</button>
+        
+        <button id="btnBanaketa" class="btn">🤝 BANAKETA</button>
+        
+        <div id="status" style="font-size: 0.8rem; color: var(--accent); margin-top: 5px;"></div>
+
+        <div class="display-area" id="mainDisplay">
+            <p style="text-align: center; opacity: 0.6;">Pulsa "Esan" para empezar la ronda...</p>
+        </div>
+
+        <button id="btnEzabatu" class="btn">🗑️ EZABATU</button>
+    </div>
+
+    <script>
+        let pedidos = {}; // Estructura: { "Mikel": "Caña", "Ane": "Vino" }
+        
+        // Configuración de Reconocimiento de Voz (Web Speech API)
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'es-ES'; // O 'eu-ES' si el motor lo soporta
+        recognition.continuous = true;
+
+        const btnEsan = document.getElementById('btnEsan');
+        const mainDisplay = document.getElementById('mainDisplay');
+
+        // LÓGICA BOTÓN A: MANTENER PULSADO
+        btnEsan.addEventListener('mousedown', startListening);
+        btnEsan.addEventListener('touchstart', (e) => { e.preventDefault(); startListening(); });
+        
+        window.addEventListener('mouseup', stopListening);
+        window.addEventListener('touchend', stopListening);
+
+        function startListening() {
+            btnEsan.classList.add('recording');
+            btnEsan.innerText = "🎧 ENTZUTEN...";
+            recognition.start();
+        }
+
+        function stopListening() {
+            if (btnEsan.classList.contains('recording')) {
+                btnEsan.classList.remove('recording');
+                btnEsan.innerText = "🎙️ ESAN (Mantén)";
+                recognition.stop();
+            }
+        }
+
+        recognition.onresult = (event) => {
+            const texto = event.results[event.results.length - 1][0].transcript.toLowerCase();
+            procesarConIA(texto);
+        };
+
+        // SIMULACIÓN DE PROCESAMIENTO (Aquí conectarías con una API de IA real)
+        function procesarConIA(texto) {
+            document.getElementById('status').innerText = "Procesando: " + texto;
+            
+            // Lógica simple para el prototipo (Reemplazable por llamada a GPT)
+            // Ejemplo: "Mikel quiere una caña"
+            const palabras = texto.split(" ");
+            if (texto.includes("quiere")) {
+                const partes = texto.split("quiere");
+                const nombre = partes[0].trim();
+                const pedido = partes[1].trim();
+                if (nombre && pedido) {
+                    pedidos[nombre] = pedido; // Si ya existe, se sobrescribe (rectificación)
+                }
+            }
+            mostrarBanaketa(); // Actualizar vista por defecto
+        }
+
+        // BOTÓN B: ESKAERA (Resumen acumulado para el camarero)
+        document.getElementById('btnEskaera').onclick = () => {
+            let acumulado = {};
+            Object.values(pedidos).forEach(p => {
+                acumulado[p] = (acumulado[p] || 0) + 1;
+            });
+
+            let html = "<h3>Para el camarero:</h3><ul class='item-list'>";
+            for (const [item, cant] of Object.entries(acumulado)) {
+                html += `<li><strong>${cant}</strong> x ${item}</li>`;
+            }
+            html += "</ul>";
+            mainDisplay.innerHTML = html;
+        };
+
+        // BOTÓN C: BANAKETA (Quién quiere qué)
+        function mostrarBanaketa() {
+            let html = "<h3>Reparto (Banaketa):</h3><ul class='item-list'>";
+            for (const [nombre, item] of Object.entries(pedidos)) {
+                html += `<li><span style="color:var(--accent)">${nombre}:</span> ${item}</li>`;
+            }
+            html += "</ul>";
+            mainDisplay.innerHTML = html;
+        }
+        document.getElementById('btnBanaketa').onclick = mostrarBanaketa;
+
+        // BOTÓN D: EZABATU
+        document.getElementById('btnEzabatu').onclick = () => {
+            if(confirm("¿Borrar toda la ronda?")) {
+                pedidos = {};
+                mainDisplay.innerHTML = '<p style="text-align: center; opacity: 0.6;">Ronda borrada.</p>';
+            }
+        };
+
+    </script>
+</body>
+</html>
